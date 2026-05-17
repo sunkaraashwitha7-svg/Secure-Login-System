@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Secure Login System</title>
+
+  <style>
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+      font-family:Arial, Helvetica, sans-serif;
+    }
+
+    body{
+      background:#0f172a;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      min-height:100vh;
+      color:white;
+    }
+
+    .container{
+      width:380px;
+      background:#1e293b;
+      padding:30px;
+      border-radius:14px;
+      box-shadow:0 0 25px rgba(0,0,0,0.4);
+    }
+
+    h2{
+      text-align:center;
+      margin-bottom:20px;
+    }
+
+    input{
+      width:100%;
+      padding:12px;
+      margin:10px 0;
+      border:none;
+      border-radius:8px;
+      outline:none;
+      background:#334155;
+      color:white;
+    }
+
+    button{
+      width:100%;
+      padding:12px;
+      border:none;
+      border-radius:8px;
+      background:#2563eb;
+      color:white;
+      font-weight:bold;
+      cursor:pointer;
+      margin-top:10px;
+    }
+
+    button:hover{
+      background:#1d4ed8;
+    }
+
+    .msg{
+      margin-top:15px;
+      text-align:center;
+      font-size:14px;
+    }
+
+    .switch{
+      text-align:center;
+      margin-top:15px;
+      cursor:pointer;
+      color:#60a5fa;
+    }
+
+    .hidden{
+      display:none;
+    }
+
+    .success{
+      color:#22c55e;
+    }
+
+    .error{
+      color:#ef4444;
+    }
+
+    .dashboard{
+      text-align:center;
+    }
+
+    .logout{
+      background:#dc2626;
+    }
+
+    .logout:hover{
+      background:#b91c1c;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- REGISTER -->
+  <div id="registerBox">
+    <h2>Create Account</h2>
+
+    <input type="text" id="regUser" placeholder="Username">
+    <input type="email" id="regEmail" placeholder="Email">
+    <input type="password" id="regPass" placeholder="Password">
+
+    <button onclick="register()">Register</button>
+
+    <div class="msg" id="registerMsg"></div>
+
+    <div class="switch" onclick="showLogin()">
+      Already have an account? Login
+    </div>
+  </div>
+
+  <!-- LOGIN -->
+  <div id="loginBox" class="hidden">
+    <h2>Secure Login</h2>
+
+    <input type="email" id="loginEmail" placeholder="Email">
+    <input type="password" id="loginPass" placeholder="Password">
+
+    <button onclick="login()">Login</button>
+
+    <div class="msg" id="loginMsg"></div>
+
+    <div class="switch" onclick="showRegister()">
+      Create new account
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboardBox" class="hidden dashboard">
+    <h2>Welcome</h2>
+    <p>You are securely logged in.</p>
+
+    <button class="logout" onclick="logout()">
+      Logout
+    </button>
+  </div>
+
+</div>
+
+<script>
+/*
+=================================================
+SECURE LOGIN SYSTEM (Frontend Demo)
+=================================================
+
+IMPORTANT:
+This is a frontend simulation only.
+
+For REAL SECURITY:
+- Use bcrypt/argon2 on backend
+- Store users in database
+- Use HTTPS
+- Use secure cookies
+- Use CSRF protection
+- Use prepared SQL statements
+- Implement JWT or server sessions
+
+=================================================
+*/
+
+// DEMO STORAGE
+let users = JSON.parse(localStorage.getItem("users")) || [];
+
+// SESSION CHECK
+window.onload = () => {
+  const loggedIn = sessionStorage.getItem("loggedIn");
+
+  if(loggedIn){
+    showDashboard();
+  }
+};
+
+// SWITCH VIEWS
+function showLogin(){
+  document.getElementById("registerBox").classList.add("hidden");
+  document.getElementById("loginBox").classList.remove("hidden");
+}
+
+function showRegister(){
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("registerBox").classList.remove("hidden");
+}
+
+// VALIDATION
+function validateEmail(email){
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function validatePassword(password){
+  return password.length >= 8;
+}
+
+// HASH SIMULATION
+async function hashPassword(password){
+  const encoder = new TextEncoder();
+  const data = encoder.encode(password);
+
+  const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+
+  return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+// REGISTER
+async function register(){
+
+  const username = document.getElementById("regUser").value.trim();
+  const email = document.getElementById("regEmail").value.trim();
+  const password = document.getElementById("regPass").value.trim();
+
+  const msg = document.getElementById("registerMsg");
+
+  // INPUT VALIDATION
+  if(username.length < 3){
+    msg.innerHTML = "Username must be at least 3 characters";
+    msg.className = "msg error";
+    return;
+  }
+
+  if(!validateEmail(email)){
+    msg.innerHTML = "Invalid email format";
+    msg.className = "msg error";
+    return;
+  }
+
+  if(!validatePassword(password)){
+    msg.innerHTML = "Password must be at least 8 characters";
+    msg.className = "msg error";
+    return;
+  }
+
+  // CHECK EXISTING USER
+  const exists = users.find(u => u.email === email);
+
+  if(exists){
+    msg.innerHTML = "User already exists";
+    msg.className = "msg error";
+    return;
+  }
+
+  // HASH PASSWORD
+  const hashedPassword = await hashPassword(password);
+
+  // SAVE USER
+  users.push({
+    username,
+    email,
+    password: hashedPassword
+  });
+
+  localStorage.setItem("users", JSON.stringify(users));
+
+  msg.innerHTML = "Registration successful";
+  msg.className = "msg success";
+
+  setTimeout(() => {
+    showLogin();
+  }, 1200);
+}
+
+// LOGIN
+async function login(){
+
+  const email = document.getElementById("loginEmail").value.trim();
+  const password = document.getElementById("loginPass").value.trim();
+
+  const msg = document.getElementById("loginMsg");
+
+  // VALIDATION
+  if(!validateEmail(email)){
+    msg.innerHTML = "Invalid email";
+    msg.className = "msg error";
+    return;
+  }
+
+  const hashedPassword = await hashPassword(password);
+
+  const user = users.find(
+    u => u.email === email && u.password === hashedPassword
+  );
+
+  if(!user){
+    msg.innerHTML = "Invalid credentials";
+    msg.className = "msg error";
+    return;
+  }
+
+  // SESSION MANAGEMENT
+  sessionStorage.setItem("loggedIn", "true");
+  sessionStorage.setItem("userEmail", user.email);
+
+  msg.innerHTML = "Login successful";
+  msg.className = "msg success";
+
+  setTimeout(() => {
+    showDashboard();
+  }, 1000);
+}
+
+// DASHBOARD
+function showDashboard(){
+
+  document.getElementById("registerBox").classList.add("hidden");
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("dashboardBox").classList.remove("hidden");
+}
+
+// LOGOUT
+function logout(){
+
+  sessionStorage.clear();
+
+  document.getElementById("dashboardBox").classList.add("hidden");
+
+  showLogin();
+}
+
+</script>
+
+</body>
+</html>
